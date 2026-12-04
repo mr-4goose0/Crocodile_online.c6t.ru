@@ -1,0 +1,580 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Крокодил · Онлайн Линии</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;width:100%;overflow:hidden;background:#0b0d1a;color:#eef1ff;font-family:'Segoe UI',system-ui,sans-serif}
+:root{
+  --bg:#0b0d1a; --card:rgba(22,25,45,.88); --line:rgba(255,255,255,.09);
+  --txt:#eef1ff; --muted:#8b91b5; --a1:#6c5ce7; --a2:#00d4ff; --ok:#2ee6a8; --err:#ff5c7a;
+}
+body{-webkit-font-smoothing:antialiased}
+
+.orbs{position:fixed;inset:0;overflow:hidden;pointer-events:none;z-index:0}
+.orb{position:absolute;border-radius:50%;filter:blur(100px);opacity:.4;animation:float 20s ease-in-out infinite}
+.o1{width:400px;height:400px;background:#6c5ce7;top:-100px;left:-100px}
+.o2{width:380px;height:380px;background:#00d4ff;bottom:-100px;right:-100px;animation-delay:-7s}
+@keyframes float{0%,100%{transform:translate(0,0)}50%{transform:translate(30px,-30px)}}
+
+.screen{position:absolute;inset:0;display:none;z-index:1;flex-direction:column;align-items:center;justify-content:center;padding:14px;overflow-y:auto}
+.screen.active{display:flex}
+
+.card{
+  position:relative;z-index:2;width:100%;max-width:420px;
+  background:var(--card);border:1px solid var(--line);border-radius:24px;
+  padding:22px;backdrop-filter:blur(24px);box-shadow:0 20px 50px rgba(0,0,0,.6);
+}
+.brand{display:flex;gap:12px;align-items:center;margin-bottom:18px}
+.brand-logo{width:50px;height:50px;border-radius:16px;display:grid;place-items:center;font-size:26px;background:linear-gradient(135deg,var(--a1),var(--a2));box-shadow:0 8px 25px rgba(108,92,231,.4)}
+.brand h1{font-size:20px}
+.brand span{font-size:11px;color:var(--muted)}
+
+.tabs{display:flex;gap:6px;background:rgba(255,255,255,.05);padding:4px;border-radius:12px;margin-bottom:16px}
+.tab{flex:1;padding:8px;border:0;border-radius:9px;background:transparent;color:var(--muted);font-weight:600;font-size:13px;cursor:pointer;transition:.2s}
+.tab.active{background:linear-gradient(135deg,var(--a1),#7b6cf6);color:#fff}
+
+.field{margin-bottom:12px}
+.field label{display:block;font-size:10.5px;color:var(--muted);margin-bottom:5px;font-weight:700;text-transform:uppercase}
+.field input,.field select{
+  width:100%;padding:12px 14px;border-radius:12px;border:1px solid rgba(255,255,255,.1);
+  background:rgba(255,255,255,.04);color:var(--txt);font-size:14px;outline:none;
+}
+.field select option{background:#16192d}
+.field input:focus{border-color:var(--a1);background:rgba(108,92,231,.08)}
+
+.avatars{display:flex;gap:6px;flex-wrap:wrap}
+.av{width:40px;height:40px;border-radius:11px;border:1px solid rgba(255,255,255,.1);background:rgba(255,255,255,.04);font-size:20px;display:grid;place-items:center;cursor:pointer}
+.av.active{border-color:var(--a1);background:rgba(108,92,231,.25)}
+
+.btn-primary{
+  width:100%;padding:14px;border:0;border-radius:14px;font-size:15px;font-weight:700;color:#fff;cursor:pointer;
+  background:linear-gradient(135deg,var(--a1),#00b8e6);box-shadow:0 10px 30px rgba(108,92,231,.4);margin-top:6px;
+}
+.btn-ghost{
+  width:100%;padding:11px;border:1px solid rgba(255,255,255,.1);border-radius:13px;
+  background:rgba(255,255,255,.03);color:var(--muted);font-weight:600;font-size:13px;cursor:pointer;margin-top:6px;
+}
+.hint{font-size:12px;text-align:center;margin-top:10px;min-height:16px}
+.hint.err{color:var(--err)} .hint.ok{color:var(--ok)}
+
+.navbar{
+  position:fixed;bottom:0;left:0;right:0;height:64px;background:rgba(15,18,35,.92);
+  border-top:1px solid var(--line);display:flex;justify-content:around;align-items:center;z-index:10;backdrop-filter:blur(20px);
+}
+.nav-btn{flex:1;background:0;border:0;color:var(--muted);font-size:11px;font-weight:600;display:flex;flex-direction:column;align-items:center;gap:3px;cursor:pointer}
+.nav-btn span{font-size:18px}
+.nav-btn.active{color:var(--a2)}
+
+.lobby-content{max-width:440px;width:100%;margin-bottom:70px}
+.rooms-list{max-height:220px;overflow-y:auto;display:flex;flex-direction:column;gap:6px;margin-top:8px}
+.room-item{display:flex;justify-content:space-between;align-items:center;padding:10px 12px;background:rgba(255,255,255,.03);border:1px solid var(--line);border-radius:12px;font-size:13px}
+.room-item button{padding:6px 12px;border-radius:8px;border:0;background:var(--a1);color:#fff;cursor:pointer;font-weight:600}
+
+.room-box{max-width:420px;width:100%;text-align:center;margin-bottom:70px}
+.members-list{display:flex;flex-direction:column;gap:6px;margin:14px 0}
+.member-row{display:flex;align-items:center;justify-content:space-between;padding:10px 14px;background:rgba(255,255,255,.04);border-radius:12px;font-size:13.5px}
+.mic-btn{width:100%;padding:13px;border-radius:13px;border:1px solid rgba(255,255,255,.15);background:rgba(255,255,255,.05);color:var(--txt);cursor:pointer;font-weight:600;font-size:14px;margin-bottom:10px}
+.mic-btn.active{background:var(--ok);color:#0b0d1a;border-color:var(--ok)}
+
+#screen-game{padding:8px;gap:6px;justify-content:flex-start}
+.topbar{width:100%;max-width:900px;display:flex;align-items:center;justify-content:space-between;padding:8px 12px;border-radius:16px;background:var(--card);border:1px solid var(--line)}
+.timer{font-size:20px;font-weight:800;color:var(--a2)}
+.arena{width:100%;max-width:900px;flex:1;display:grid;grid-template-columns:1fr 280px;gap:8px;min-height:0}
+.board-wrap{position:relative;display:flex;align-items:center;justify-content:center;background:rgba(255,255,255,.03);border:1px solid var(--line);border-radius:16px;overflow:hidden;min-height:220px}
+#board{width:100%;height:100%;object-fit:contain;background:#fff;border-radius:10px;touch-action:none;cursor:crosshair}
+
+.board-overlay{position:absolute;inset:0;display:none;align-items:center;justify-content:center;background:rgba(11,13,26,.88);backdrop-filter:blur(6px);border-radius:16px;padding:16px;z-index:5}
+.board-overlay.show{display:flex}
+.ov-box{text-align:center;max-width:400px;width:100%}
+.word-banner{position:absolute;top:10px;left:50%;transform:translateX(-50%) translateY(-10px);padding:6px 14px;border-radius:10px;font-weight:800;font-size:12px;background:linear-gradient(135deg,var(--a1),#00b8e6);opacity:0;pointer-events:none;transition:.3s;z-index:4}
+.word-banner.show{opacity:1;transform:translateX(-50%) translateY(0)}
+
+.sidebar{display:flex;flex-direction:column;gap:6px;min-height:0}
+.players{display:flex;flex-direction:column;gap:4px;max-height:110px;overflow-y:auto}
+.player-row{display:flex;align-items:center;gap:8px;padding:6px 10px;border-radius:10px;background:rgba(255,255,255,.04);font-size:12px}
+.chat{flex:1;overflow-y:auto;display:flex;flex-direction:column;gap:4px;padding:8px;border-radius:12px;background:rgba(255,255,255,.03);border:1px solid var(--line);min-height:80px}
+.msg{font-size:12px;line-height:1.35}
+
+/* УЛУЧШЕННЫЙ И СТИЛЬНЫЙ ДИЗАЙН ПАНЕЛИ ХУДОЖНИКА */
+.tools{display:none;gap:8px;flex-shrink:0;margin-top:4px}
+.tools.visible{display:flex}
+.tools button{
+  flex:1;padding:11px 14px;border-radius:12px;border:1px solid rgba(108,92,231,.4);
+  background:linear-gradient(135deg,rgba(108,92,231,.2),rgba(0,212,255,.15));
+  color:var(--txt);font-weight:600;font-size:13px;cursor:pointer;
+  box-shadow:0 4px 15px rgba(108,92,231,.2);transition:.2s;display:flex;align-items:center;justify-content:center;gap:6px;
+}
+.tools button:hover{background:linear-gradient(135deg,rgba(108,92,231,.35),rgba(0,212,255,.3));transform:translateY(-1px)}
+.tools button:active{transform:translateY(0)}
+
+.guess{display:flex;gap:6px;flex-shrink:0}
+.guess input{flex:1;padding:11px 14px;border-radius:12px;border:1px solid var(--line);background:rgba(255,255,255,.04);color:var(--txt);outline:none;font-size:13px}
+.guess input:disabled{opacity:.4;cursor:not-allowed}
+.guess button{width:42px;border-radius:12px;border:0;background:var(--a1);color:#fff;cursor:pointer;font-size:15px;box-shadow:0 4px 15px rgba(108,92,231,.3)}
+
+@media(max-width:768px){
+  .arena{grid-template-columns:1fr;grid-template-rows:1fr 220px}
+  .sidebar{flex-direction:column;gap:4px}
+  .players,.chat,.guess,.tools{display:flex}
+}
+</style>
+</head>
+<body>
+
+<div class="orbs"><span class="orb o1"></span><span class="orb o2"></span></div>
+
+<section id="screen-auth" class="screen active">
+  <div class="card">
+    <div class="brand">
+      <div class="brand-logo">🐊</div>
+      <div><h1>Крокодил</h1><span>Линии • Онлайн</span></div>
+    </div>
+    <div class="tabs" id="auth-tabs">
+      <button class="tab active" data-mode="login">Вход</button>
+      <button class="tab" data-mode="register">Регистрация</button>
+    </div>
+    <div class="field"><label>Никнейм</label><input id="in-name" maxlength="14" placeholder="Крокодил"></div>
+    <div class="field"><label>Пароль</label><input id="in-pass" type="password" maxlength="24" placeholder="••••••••"></div>
+    <div class="field" id="avatar-field" style="display:none"><label>Аватар</label><div class="avatars" id="avatars"></div></div>
+    <button class="btn-primary" id="btn-enter">Войти</button>
+    <div class="hint" id="auth-hint"></div>
+    <div style="display:flex;align-items:center;gap:6px;justify-content:center;margin-top:14px;font-size:11px;color:var(--muted)">
+      <span class="dot" id="srv-dot" style="width:7px;height:7px;border-radius:50%;background:#ff5c7a"></span>
+      <span id="srv-label">Подключение...</span>
+    </div>
+  </div>
+</section>
+
+<section id="screen-lobby" class="screen">
+  <div class="lobby-content">
+    <div class="card" style="margin-bottom:12px">
+      <button class="btn-primary" id="btn-quick-match">⚡ Быстрая игра</button>
+      <button class="btn-ghost" id="btn-open-create">🏠 Создать комнату</button>
+      <button class="btn-ghost" id="btn-open-code">🔑 Войти по коду</button>
+    </div>
+    <div class="card">
+      <label style="font-size:10px;color:var(--muted);font-weight:700;text-transform:uppercase">Активные комнаты</label>
+      <div class="rooms-list" id="rooms-list"><div style="text-align:center;color:var(--muted);padding:14px">Комнат нет</div></div>
+    </div>
+  </div>
+  <nav class="navbar">
+    <button class="nav-btn active" id="nav-lobby"><span>🎮</span>Лобби</button>
+    <button class="nav-btn" id="nav-acc"><span>👤</span>Аккаунт</button>
+    <button class="nav-btn" id="nav-pass"><span>🔑</span>Пароль</button>
+  </nav>
+</section>
+
+<section id="screen-create" class="screen"><div class="card">
+  <h2>Создать комнату</h2>
+  <div class="field" style="margin-top:12px"><label>Максимум игроков</label><select id="in-max-p"><option value="2">2 игрока</option><option value="4">4 игрока</option><option value="6">6 игроков</option></select></div>
+  <button class="btn-primary" id="btn-confirm-create">Создать</button><button class="btn-ghost" id="btn-back-create">Назад</button>
+</div></section>
+
+<section id="screen-code" class="screen"><div class="card">
+  <h2>Вход по коду</h2>
+  <div class="field" style="margin-top:12px"><label>Код комнаты</label><input id="in-room-code" placeholder="Например: A4B2"></div>
+  <button class="btn-primary" id="btn-confirm-code">Войти</button><button class="btn-ghost" id="btn-back-code">Назад</button>
+</div></section>
+
+<section id="screen-account" class="screen">
+  <div class="card" style="text-align:center">
+    <div id="acc-av" style="font-size:50px;margin-bottom:8px">🐊</div>
+    <h2 id="acc-name">Игрок</h2>
+    <p style="color:var(--muted);font-size:12px;margin-top:4px">Статус: Онлайн</p>
+    <button class="btn-primary" id="btn-logout" style="margin-top:20px;background:linear-gradient(135deg,#ff5c7a,#ff3838)">Выйти из аккаунта</button>
+  </div>
+  <nav class="navbar"><button class="nav-btn" id="nav-lobby2"><span>🎮</span>Лобби</button><button class="nav-btn active" id="nav-acc2"><span>👤</span>Аккаунт</button><button class="nav-btn" id="nav-pass2"><span>🔑</span>Пароль</button></nav>
+</section>
+
+<section id="screen-password" class="screen">
+  <div class="card">
+    <h2>Смена пароля</h2>
+    <div class="field" style="margin-top:12px"><label>Старый пароль</label><input id="old-pass" type="password"></div>
+    <div class="field"><label>Новый пароль</label><input id="new-pass" type="password"></div>
+    <button class="btn-primary" id="btn-change-pass">Сохранить</button>
+    <div class="hint" id="pass-hint"></div>
+    <button class="btn-ghost" id="btn-back-pass">Назад</button>
+  </div>
+  <nav class="navbar"><button class="nav-btn" id="nav-lobby3"><span>🎮</span>Лобби</button><button class="nav-btn" id="nav-acc3"><span>👤</span>Аккаунт</button><button class="nav-btn active" id="nav-pass3"><span>🔑</span>Пароль</button></nav>
+</section>
+
+<section id="screen-waiting" class="screen">
+  <div class="card room-box">
+    <h2>Комната ожидания</h2>
+    <p id="waiting-code" style="color:var(--a2);font-size:13px;margin:4px 0 12px">Код: ----</p>
+    <div class="members-list" id="waiting-members"></div>
+    <button class="mic-btn" id="btn-mic">🎤 Включить микрофон</button>
+    <button class="btn-primary" id="btn-start-room" style="display:none">Начать игру</button>
+    <button class="btn-ghost" id="btn-leave-room">Покинуть</button>
+  </div>
+</section>
+
+<section id="screen-game" class="screen">
+  <header class="topbar">
+    <div style="display:flex;gap:8px;align-items:center"><span style="font-size:12px;color:var(--muted)">Раунд <b id="ui-round">1</b>/<b id="ui-rounds">5</b></span></div>
+    <div class="timer" id="ui-timer">60</div>
+    <div style="display:flex;gap:8px;align-items:center">
+      <span style="font-weight:700;color:var(--ok)">⭐ <b id="ui-score">0</b></span>
+      <button class="btn-ghost" style="margin:0;width:auto;padding:6px 10px" id="btn-leave">✕</button>
+    </div>
+  </header>
+  <main class="arena">
+    <div class="board-wrap">
+      <canvas id="board" width="900" height="620"></canvas>
+      <div class="word-banner" id="word-banner"></div>
+      <div class="board-overlay" id="overlay"></div>
+    </div>
+    <aside class="sidebar">
+      <div class="players" id="players"></div>
+      <div class="chat" id="chat"></div>
+      <form class="guess" id="guess-input-form"><input id="guess-input" placeholder="Введите ваш вариант ответа…"><button type="submit">➤</button></form>
+      <div class="tools" id="tools">
+        <button type="button" id="btn-undo">↶ Отменить</button>
+        <button type="button" id="btn-clear">🗑 Очистить</button>
+      </div>
+    </aside>
+  </main>
+</section>
+
+<script>
+const WS_URL = 'ws://109.111.160.172:5912';
+const $ = s => document.querySelector(s);
+const $$ = s => [...document.querySelectorAll(s)];
+
+const S = {
+  user: null, ws: null, roomCode: '', isHost: false,
+  round: 0, rounds: 5, score: 0, word: '', isDrawer: false, running: false,
+  timeLeft: 0, timerId: null, micActive: false, localStream: null, peerConnections: {}
+};
+
+function showScreen(name){
+  $$('.screen').forEach(s => s.classList.remove('active'));
+  $('#screen-' + name).classList.add('active');
+}
+
+const AVATARS = ['🐊','🦊','🐼','🐸','🦄','🐙','🐝','👾','🐧','🦁','🐳','🍕'];
+let pickedAvatar = '🐊';
+function renderAvatars(){
+  const box = $('#avatars');
+  if(!box) return;
+  box.innerHTML = AVATARS.map(a => `<div class="av ${a===pickedAvatar?'active':''}" data-av="${a}">${a}</div>`).join('');
+  $$('#avatars .av').forEach(el => {
+    el.onclick = () => { pickedAvatar = el.dataset.av; renderAvatars(); };
+  });
+}
+renderAvatars();
+
+let authMode = 'login';
+$('#auth-tabs').addEventListener('click', e => {
+  const t = e.target.closest('.tab'); if(!t) return;
+  authMode = t.dataset.mode;
+  $$('#auth-tabs .tab').forEach(b => b.classList.toggle('active', b === t));
+  $('#btn-enter').textContent = authMode === 'login' ? 'Войти' : 'Зарегистрироваться';
+  $('#avatar-field').style.display = authMode === 'login' ? 'none' : 'block';
+});
+
+function initWebSocket(){
+  if(S.ws && (S.ws.readyState === WebSocket.OPEN || S.ws.readyState === WebSocket.CONNECTING)) return;
+  try {
+    let ws = new WebSocket(WS_URL);
+    S.ws = ws;
+    ws.onopen = () => {
+      $('#srv-dot').style.background = '#2ee6a8';
+      $('#srv-label').textContent = 'Онлайн';
+    };
+    ws.onerror = () => {
+      $('#srv-dot').style.background = '#ff5c7a';
+      $('#srv-label').textContent = 'Ошибка';
+    };
+    ws.onclose = () => {
+      $('#srv-dot').style.background = '#ff5c7a';
+      $('#srv-label').textContent = 'Офлайн';
+      S.ws = null;
+    };
+    ws.onmessage = ev => {
+      try { handleMsg(JSON.parse(ev.data)); } catch(e){}
+    };
+  } catch(e){}
+}
+
+initWebSocket();
+setInterval(initWebSocket, 4000);
+
+function send(d){
+  if(S.ws && S.ws.readyState === WebSocket.OPEN){
+    S.ws.send(JSON.stringify(d));
+  } else {
+    initWebSocket();
+    setTimeout(() => {
+      if(S.ws && S.ws.readyState === WebSocket.OPEN) S.ws.send(JSON.stringify(d));
+      else {
+        $('#auth-hint').textContent = 'Нет подключения к серверу!';
+        $('#auth-hint').className = 'hint err';
+      }
+    }, 500);
+  }
+}
+
+// Навигация
+['lobby','acc','pass'].forEach((n, i) => {
+  const screens = ['lobby','account','password'];
+  [1,2,3].forEach(idx => {
+    const el = $(`#nav-${n}${idx > 1 ? idx : ''}`);
+    if(el) el.onclick = () => showScreen(screens[i]);
+  });
+});
+
+$('#btn-enter').onclick = () => {
+  const name = $('#in-name').value.trim();
+  const pass = $('#in-pass').value;
+  if(!name || !pass){ $('#auth-hint').textContent = 'Заполните поля'; $('#auth-hint').className = 'hint err'; return; }
+  send({ type: authMode, name, pass, avatar: pickedAvatar });
+};
+
+window.addEventListener('load', () => {
+  const saved = localStorage.getItem('krok_user');
+  if(saved){
+    try {
+      const u = JSON.parse(saved);
+      $('#in-name').value = u.name;
+      $('#in-pass').value = u.pass;
+      setTimeout(() => send({ type: 'login', name: u.name, pass: u.pass }), 600);
+    } catch(e){}
+  }
+});
+
+$('#btn-logout').onclick = () => { localStorage.removeItem('krok_user'); location.reload(); };
+
+$('#btn-change-pass').onclick = () => {
+  const oldPass = $('#old-pass').value, newPass = $('#new-pass').value;
+  if(!oldPass || !newPass){ $('#pass-hint').textContent = 'Заполните поля'; $('#pass-hint').className = 'hint err'; return; }
+  if(!S.user){ $('#pass-hint').textContent = 'Не авторизован'; $('#pass-hint').className = 'hint err'; return; }
+  send({ type: 'change_password', name: S.user.name, oldPass, newPass });
+  $('#pass-hint').textContent = 'Пароль изменен'; $('#pass-hint').className = 'hint ok';
+};
+
+function handleMsg(m){
+  switch(m.type){
+    case 'auth_success':
+      S.user = { name: m.name, avatar: m.avatar, pass: $('#in-pass').value };
+      localStorage.setItem('krok_user', JSON.stringify(S.user));
+      $('#acc-name').textContent = m.name; $('#acc-av').textContent = m.avatar;
+      showScreen('lobby'); send({ type: 'get_rooms' });
+      break;
+    case 'auth_error':
+      $('#auth-hint').textContent = m.text; $('#auth-hint').className = 'hint err';
+      break;
+    case 'rooms_list':
+      $('#rooms-list').innerHTML = m.rooms.length ? m.rooms.map(r => `
+        <div class="room-item"><span><b>${r.code}</b> (${r.count}/${r.max})</span><button onclick="send({type:'join_code',code:'${r.code}'})">Войти</button></div>
+      `).join('') : '<div style="text-align:center;color:var(--muted);padding:14px">Комнат нет</div>';
+      break;
+    case 'room_joined':
+      S.roomCode = m.code; S.isHost = m.isHost;
+      $('#waiting-code').textContent = 'Код комнаты: ' + m.code;
+      $('#btn-start-room').style.display = S.isHost ? 'block' : 'none';
+      $('#waiting-members').innerHTML = m.members.map(x => `<div class="member-row"><span>${x.avatar} <b>${x.name}</b> ${x.isHost?'👑':''}</span></div>`).join('');
+      showScreen('waiting');
+      break;
+    case 'room_update':
+      $('#waiting-members').innerHTML = m.members.map(x => `<div class="member-row"><span>${x.avatar} <b>${x.name}</b> ${x.isHost?'👑':''}</span></div>`).join('');
+      break;
+    case 'match_started':
+    case 'round_start':
+      stopVoiceChat();
+      if(m.type==='round_start') startRound(m); else startGame(m);
+      break;
+    case 'stroke':
+      if(m.seg){ strokes.push(m.seg); drawBoard(); }
+      break;
+    case 'clear': clearBoard(); break;
+    case 'chat':
+      const c = $('#chat'); c.innerHTML += `<div class="msg"><b>${m.text}</b></div>`; c.scrollTop = c.scrollHeight;
+      break;
+    case 'correct':
+      S.score += m.points; $('#ui-score').textContent = S.score;
+      break;
+    case 'round_end':
+      stopTimer(); S.running = false;
+      $('#overlay').innerHTML = `<div class="ov-box"><h3>Слово: <b>${m.word}</b></h3></div>`;
+      $('#overlay').classList.add('show');
+      setTimeout(() => $('#overlay').classList.remove('show'), 2000);
+      break;
+    case 'game_end':
+      $('#overlay').innerHTML = `<div class="ov-box"><h3>🏆 Победитель: ${m.winner}</h3></div>`;
+      $('#overlay').classList.add('show');
+      break;
+    case 'voice_signal':
+      handleVoiceSignal(m);
+      break;
+  }
+}
+
+// Кнопки лобби
+$('#btn-quick-match').onclick = () => send({ type: 'quick_match' });
+$('#btn-open-create').onclick = () => showScreen('create');
+$('#btn-open-code').onclick = () => showScreen('code');
+$('#btn-confirm-create').onclick = () => send({ type: 'create_room', maxPlayers: +$('#in-max-p').value });
+$('#btn-confirm-code').onclick = () => send({ type: 'join_code', code: $('#in-room-code').value.trim().toUpperCase() });
+$('#btn-back-create').onclick = () => showScreen('lobby');
+$('#btn-back-code').onclick = () => showScreen('lobby');
+$('#btn-back-pass').onclick = () => showScreen('lobby');
+$('#btn-leave-room').onclick = () => { stopVoiceChat(); send({ type: 'leave_room' }); showScreen('lobby'); };
+$('#btn-start-room').onclick = () => send({ type: 'start_game' });
+
+// Голосовой чат (WebRTC)
+const rtcConfig = { iceServers: [{ urls: 'stun:stun.l.google.com:19302' }] };
+$('#btn-mic').onclick = async () => {
+  if(!S.micActive){
+    try {
+      S.localStream = await navigator.mediaDevices.getUserMedia({ audio: true, video: false });
+      S.micActive = true;
+      $('#btn-mic').textContent = '🎤 Микрофон включен';
+      $('#btn-mic').classList.add('active');
+      send({ type: 'voice_join' });
+    } catch(e){ alert('Нет доступа к микрофону'); }
+  } else { stopVoiceChat(); }
+};
+
+function stopVoiceChat(){
+  if(S.localStream){ S.localStream.getTracks().forEach(t => t.stop()); S.localStream = null; }
+  Object.values(S.peerConnections).forEach(pc => pc.close());
+  S.peerConnections = {};
+  S.micActive = false; $('#btn-mic').textContent = '🎤 Включить микрофон'; $('#btn-mic').classList.remove('active');
+  send({ type: 'voice_leave' });
+}
+
+async function handleVoiceSignal(m){
+  if(!S.micActive || !S.localStream) return;
+  let pc = S.peerConnections[m.from];
+  if(!pc){
+    pc = new RTCPeerConnection(rtcConfig);
+    S.peerConnections[m.from] = pc;
+    S.localStream.getTracks().forEach(track => pc.addTrack(track, S.localStream));
+    pc.ontrack = e => {
+      let audio = document.getElementById('audio_' + m.from);
+      if(!audio){
+        audio = document.createElement('audio');
+        audio.id = 'audio_' + m.from; audio.autoplay = true;
+        document.body.appendChild(audio);
+      }
+      audio.srcObject = e.streams[0];
+    };
+    pc.onicecandidate = e => {
+      if(e.candidate) send({ type: 'voice_signal', to: m.from, candidate: e.candidate });
+    };
+    if(m.offer){
+      await pc.setRemoteDescription(new RTCSessionDescription(m.offer));
+      const answer = await pc.createAnswer();
+      await pc.setLocalDescription(answer);
+      send({ type: 'voice_signal', to: m.from, answer });
+    }
+  }
+  if(m.answer){
+    await pc.setRemoteDescription(new RTCSessionDescription(m.answer));
+  }
+  if(m.candidate){
+    await pc.addIceCandidate(new RTCIceCandidate(m.candidate));
+  }
+}
+
+// Холст
+const canvas = $('#board'), ctx = canvas.getContext('2d');
+let strokes = [], drawing = false, dStart = null, dEnd = null, canDraw = false;
+
+function pos(e){
+  const r = canvas.getBoundingClientRect();
+  return {
+    x: (e.clientX - r.left) * (canvas.width / r.width),
+    y: (e.clientY - r.top) * (canvas.height / r.height)
+  };
+}
+
+function drawBoard(){
+  ctx.fillStyle = '#fff'; ctx.fillRect(0,0,900,620);
+  ctx.fillStyle = 'rgba(30,34,53,.07)';
+  for(let x=20; x<900; x+=40) for(let y=20; y<620; y+=40){ ctx.beginPath(); ctx.arc(x,y,1.5,0,7); ctx.fill(); }
+  ctx.strokeStyle = '#1e2235'; ctx.lineWidth = 5; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+  for(const s of strokes){
+    ctx.beginPath(); ctx.moveTo(s.x1,s.y1); ctx.lineTo(s.x2,s.y2); ctx.stroke();
+  }
+}
+function clearBoard(){ strokes = []; drawing = false; drawBoard(); }
+
+canvas.onpointerdown = e => {
+  if(!canDraw || !S.running) return;
+  e.preventDefault(); drawing = true; dStart = pos(e); dEnd = dStart;
+};
+window.onpointermove = e => {
+  if(!drawing) return; e.preventDefault(); dEnd = pos(e); drawBoard();
+};
+window.onpointerup = () => {
+  if(!drawing) return; drawing = false;
+  if(dStart && dEnd && Math.hypot(dEnd.x-dStart.x, dEnd.y-dStart.y) > 4){
+    const seg = { x1: dStart.x, y1: dStart.y, x2: dEnd.x, y2: dEnd.y };
+    strokes.push(seg); send({ type: 'stroke', seg });
+  }
+  dStart = null; dEnd = null; drawBoard();
+};
+
+$('#btn-undo').onclick = () => { if(canDraw){ strokes.pop(); drawBoard(); } };
+$('#btn-clear').onclick = () => { if(canDraw){ clearBoard(); send({ type: 'clear' }); } };
+
+function startGame(m){
+  S.score = 0; showScreen('game'); $('#ui-rounds').textContent = m.rounds || 5; clearBoard();
+}
+
+function startRound(m){
+  S.round = m.round; $('#ui-round').textContent = m.round; clearBoard();
+  S.isDrawer = (m.drawerId === S.user.name);
+  canDraw = S.isDrawer;
+  
+  // Переключение видимости панели художника и поля ввода ответа
+  $('#tools').classList.toggle('visible', S.isDrawer);
+  const guessInput = $('#guess-input');
+  const guessBtn = $('#guess-input-form button');
+  
+  canvas.style.cursor = canDraw ? 'crosshair' : 'not-allowed';
+  
+  if(S.isDrawer){
+    $('#word-banner').textContent = 'Слово: ' + m.word.toUpperCase();
+    $('#word-banner').classList.add('show');
+    guessInput.disabled = true;
+    guessInput.placeholder = 'Вы рисуете (отгадывают другие)…';
+    guessBtn.disabled = true;
+  } else {
+    $('#word-banner').classList.remove('show');
+    guessInput.disabled = false;
+    guessInput.placeholder = 'Введите ваш вариант ответа…';
+    guessBtn.disabled = false;
+  }
+  S.running = true; startTimer(60);
+}
+
+$('#guess-input-form').onsubmit = e => {
+  e.preventDefault();
+  if(S.isDrawer) return; // Художник не может угадывать
+  const inp = $('#guess-input'), t = inp.value.trim();
+  if(!t || !S.running) return;
+  inp.value = '';
+  send({ type: 'guess', text: t });
+};
+
+function startTimer(sec){
+  if(S.timerId) clearInterval(S.timerId); S.timeLeft = sec;
+  $('#ui-timer').textContent = sec;
+  S.timerId = setInterval(() => {
+    S.timeLeft--; $('#ui-timer').textContent = S.timeLeft;
+    if(S.timeLeft <= 0) clearInterval(S.timerId);
+  }, 1000);
+}
+function stopTimer(){ if(S.timerId) clearInterval(S.timerId); }
+
+$('#btn-leave').onclick = () => { send({ type: 'leave_room' }); showScreen('lobby'); };
+drawBoard();
+</script>
+</body>
+</html>
